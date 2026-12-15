@@ -4,93 +4,226 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Laboratorium Divide-and-Conquer &amp; Decrease-and-Conquer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
-      --bg: #0f1419;
-      --surface: #1a2332;
-      --surface2: #243044;
-      --border: #2d3f56;
-      --text: #e8edf4;
-      --muted: #8fa3bc;
-      --decrease: #3dd6c3;
-      --decrease-dim: rgba(61, 214, 195, 0.15);
-      --divide: #7c9cff;
-      --divide-dim: rgba(124, 156, 255, 0.15);
-      --accent: #ffb347;
-      --danger: #ff6b6b;
-      --ok: #6bcf7f;
-      --mono: "JetBrains Mono", "Fira Code", "Consolas", monospace;
-      --sans: "Segoe UI", system-ui, sans-serif;
-      --radius: 10px;
-      --nav-w: 280px;
+      --bg: #0c0f14;
+      --bg-elevated: #12171f;
+      --surface: #181e28;
+      --surface2: #222a36;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text: #f4f6f9;
+      --text-secondary: #b8c4d4;
+      --muted: #7d8fa3;
+      --decrease: #2ee4c6;
+      --decrease-dim: rgba(46, 228, 198, 0.12);
+      --divide: #6b8aff;
+      --divide-dim: rgba(107, 138, 255, 0.12);
+      --accent: #f5a524;
+      --danger: #ff6b7a;
+      --ok: #5ee08a;
+      --shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+      --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.25);
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+      --sans: "Plus Jakarta Sans", system-ui, sans-serif;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --nav-w: 300px;
+      --content-max: 52rem;
+      --text-base: 1.0625rem;
+      --leading: 1.7;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    [data-theme="light"] {
+      --bg: #f6f8fb;
+      --bg-elevated: #ffffff;
+      --surface: #ffffff;
+      --surface2: #eef2f7;
+      --border: rgba(15, 23, 42, 0.08);
+      --border-strong: rgba(15, 23, 42, 0.14);
+      --text: #0f172a;
+      --text-secondary: #334155;
+      --muted: #64748b;
+      --decrease: #0d9488;
+      --decrease-dim: rgba(13, 148, 136, 0.1);
+      --divide: #4f6fef;
+      --divide-dim: rgba(79, 111, 239, 0.1);
+      --accent: #d97706;
+      --shadow: 0 4px 24px rgba(15, 23, 42, 0.08);
+      --shadow-sm: 0 2px 12px rgba(15, 23, 42, 0.06);
+    }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
     body {
       font-family: var(--sans);
+      font-size: var(--text-base);
       background: var(--bg);
       color: var(--text);
-      line-height: 1.55;
+      line-height: var(--leading);
       min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 50% at 10% -10%, rgba(107, 138, 255, 0.12), transparent 50%),
+        radial-gradient(ellipse 60% 40% at 90% 0%, rgba(46, 228, 198, 0.08), transparent 45%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    [data-theme="light"] body::before {
+      background:
+        radial-gradient(ellipse 80% 50% at 10% -10%, rgba(79, 111, 239, 0.08), transparent 50%),
+        radial-gradient(ellipse 60% 40% at 90% 0%, rgba(13, 148, 136, 0.06), transparent 45%);
     }
     .shell {
       display: grid;
       grid-template-columns: var(--nav-w) 1fr;
       min-height: 100vh;
+      position: relative;
+      z-index: 1;
     }
-    @media (max-width: 900px) {
+    @media (max-width: 960px) {
       .shell { grid-template-columns: 1fr; }
-      nav.side { position: relative; height: auto; }
+      nav.side {
+        position: fixed;
+        left: 0;
+        top: 0;
+        transform: translateX(-100%);
+        z-index: 100;
+        box-shadow: var(--shadow);
+        transition: transform 0.28s ease;
+      }
+      nav.side.open { transform: translateX(0); }
+      .nav-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.45);
+        z-index: 99;
+      }
+      .nav-backdrop.show { display: block; }
     }
     nav.side {
-      background: var(--surface);
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      backdrop-filter: blur(12px);
       border-right: 1px solid var(--border);
-      padding: 1.25rem 1rem;
+      padding: 1.5rem 1.15rem;
       position: sticky;
       top: 0;
       height: 100vh;
       overflow-y: auto;
     }
+    .brand {
+      display: flex;
+      gap: 0.75rem;
+      align-items: flex-start;
+      margin-bottom: 1.25rem;
+    }
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--divide), var(--decrease));
+      flex-shrink: 0;
+      box-shadow: var(--shadow-sm);
+    }
     nav.side h1 {
-      font-size: 0.95rem;
-      font-weight: 600;
-      letter-spacing: 0.02em;
-      margin-bottom: 0.35rem;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.25rem;
       line-height: 1.35;
     }
     nav.side .sub {
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       color: var(--muted);
-      margin-bottom: 1.25rem;
+      line-height: 1.45;
     }
+    .nav-tools {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+  #navFilter {
+      flex: 1;
+      padding: 0.55rem 0.75rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.875rem;
+    }
+  #navFilter::placeholder { color: var(--muted); }
     nav.side label {
-      font-size: 0.68rem;
+      font-size: 0.7rem;
+      font-weight: 600;
       text-transform: uppercase;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.1em;
       color: var(--muted);
       display: block;
-      margin: 1rem 0 0.4rem;
+      margin: 1.15rem 0 0.5rem;
+      padding-left: 0.25rem;
     }
     nav.side a {
       display: block;
-      padding: 0.45rem 0.65rem;
-      border-radius: 6px;
-      color: var(--text);
+      padding: 0.55rem 0.85rem;
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
       text-decoration: none;
-      font-size: 0.82rem;
-      border-left: 3px solid transparent;
+      font-size: 0.9rem;
+      font-weight: 500;
+      border: 1px solid transparent;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
     }
-    nav.side a:hover { background: var(--surface2); }
+    nav.side a:hover {
+      background: var(--surface2);
+      color: var(--text);
+    }
     nav.side a.active {
       background: var(--surface2);
-      border-left-color: var(--accent);
+      color: var(--text);
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-sm);
     }
-    nav.side a.tag-decrease.active { border-left-color: var(--decrease); }
-    nav.side a.tag-divide.active { border-left-color: var(--divide); }
+    nav.side a.tag-decrease.active { border-left: 3px solid var(--decrease); }
+    nav.side a.tag-divide.active { border-left: 3px solid var(--divide); }
+    nav.side a[hidden] { display: none; }
+    .content-column {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .top-bar {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      padding: 0.75rem 1rem;
+      background: color-mix(in srgb, var(--bg) 85%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      align-items: center;
+      gap: 0.75rem;
+    }
+    @media (max-width: 960px) {
+      .top-bar { display: flex; }
+    }
+    .top-bar strong { font-size: 0.95rem; flex: 1; }
     main {
-      padding: 1.5rem 2rem 3rem;
-      max-width: 1100px;
+      padding: 2rem 2.5rem 4rem;
+      max-width: calc(var(--content-max) + 5rem);
+      width: 100%;
+      margin: 0 auto;
+    }
+    @media (max-width: 640px) {
+      main { padding: 1.25rem 1rem 3rem; }
     }
     section.panel {
       display: none;
@@ -101,25 +234,47 @@
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: none; }
     }
+    .panel-hero {
+      margin-bottom: 1.75rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+    }
     .badge {
       display: inline-block;
-      font-size: 0.72rem;
+      font-size: 0.75rem;
       font-weight: 600;
-      padding: 0.2rem 0.55rem;
-      border-radius: 4px;
-      margin-bottom: 0.5rem;
+      padding: 0.35rem 0.7rem;
+      border-radius: 999px;
+      margin-bottom: 0.65rem;
+      letter-spacing: 0.02em;
     }
     .badge.decrease { background: var(--decrease-dim); color: var(--decrease); }
     .badge.divide { background: var(--divide-dim); color: var(--divide); }
-    .badge.compare { background: rgba(255, 179, 71, 0.15); color: var(--accent); }
+    .badge.compare { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
     h2 {
-      font-size: 1.45rem;
-      font-weight: 650;
-      margin-bottom: 0.75rem;
+      font-size: clamp(1.5rem, 3vw, 1.85rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin-bottom: 0.5rem;
+      line-height: 1.25;
+      max-width: 42ch;
     }
-    h3 { font-size: 1rem; margin: 1.25rem 0 0.5rem; color: var(--accent); }
-    p, li { font-size: 0.92rem; color: #c5d0de; }
-    ul { margin-left: 1.2rem; margin-bottom: 0.75rem; }
+    .panel-desc {
+      font-size: 1.05rem;
+      color: var(--text-secondary);
+      max-width: 65ch;
+      margin-top: 0.75rem;
+    }
+    h3 { font-size: 1.05rem; font-weight: 600; margin: 1.5rem 0 0.65rem; color: var(--text); }
+    .prose p, .prose li {
+      color: var(--text-secondary);
+      max-width: 65ch;
+    }
+    .prose p { margin-bottom: 1rem; }
+    .prose ul, .prose ol { margin: 0 0 1rem 1.35rem; }
+    .prose li { margin-bottom: 0.45rem; padding-left: 0.15rem; }
+    .prose li::marker { color: var(--muted); }
+    .prose strong { color: var(--text); font-weight: 600; }
     .grid-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -131,23 +286,42 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 1rem 1.1rem;
+      padding: 1.25rem 1.35rem;
+      box-shadow: var(--shadow-sm);
     }
     .kotak h4 {
-      font-size: 0.8rem;
+      font-size: 0.72rem;
+      font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.08em;
       color: var(--muted);
-      margin-bottom: 0.5rem;
+      margin-bottom: 0.75rem;
     }
-    .kotak.mengapa { border-left: 3px solid var(--decrease); }
-    .kotak.studi { border-left: 3px solid var(--divide); }
+    .kotak.mengapa {
+      border-left: 4px solid var(--decrease);
+      background: linear-gradient(90deg, var(--decrease-dim), transparent 40%), var(--surface);
+    }
+    .kotak.studi {
+      border-left: 4px solid var(--divide);
+      background: linear-gradient(90deg, var(--divide-dim), transparent 40%), var(--surface);
+    }
     .sim-wrap {
-      margin-top: 1.25rem;
+      margin-top: 1.75rem;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+    .sim-wrap > header {
+      padding: 0.85rem 1.25rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-elevated);
     }
     .sim-toolbar {
       display: flex;
@@ -163,39 +337,56 @@
     }
     button.btn {
       background: var(--divide);
-      color: #0f1419;
+      color: #fff;
       border: none;
-      padding: 0.45rem 0.9rem;
-      border-radius: 6px;
-      font-size: 0.82rem;
+      padding: 0.55rem 1rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.875rem;
       font-weight: 600;
       cursor: pointer;
+      font-family: inherit;
+      transition: transform 0.12s, filter 0.12s;
     }
-    button.btn:hover { filter: brightness(1.08); }
+    [data-theme="light"] button.btn { color: #fff; }
+    button.btn:hover { filter: brightness(1.06); }
+    button.btn:active { transform: scale(0.98); }
+    button.btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
     button.btn.secondary {
       background: transparent;
       color: var(--text);
+      border: 1px solid var(--border-strong);
+    }
+    button.btn.ghost {
+      background: var(--surface2);
+      color: var(--text);
       border: 1px solid var(--border);
     }
-    button.btn.decrease-btn { background: var(--decrease); }
-    .sim-body { padding: 1rem; min-height: 200px; }
+    button.btn.decrease-btn { background: var(--decrease); color: #052e28; }
+    [data-theme="light"] button.btn.decrease-btn { color: #fff; }
+    .sim-body { padding: 1.25rem; min-height: 200px; }
     canvas.viz {
       width: 100%;
       max-width: 100%;
-      background: #121820;
-      border-radius: 6px;
+      background: var(--bg-elevated);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
       display: block;
     }
     .log {
       font-family: var(--mono);
-      font-size: 0.75rem;
-      background: #0a0e14;
-      border-radius: 6px;
-      padding: 0.65rem 0.75rem;
-      margin-top: 0.75rem;
-      max-height: 140px;
+      font-size: 0.8rem;
+      line-height: 1.55;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.85rem 1rem;
+      margin-top: 1rem;
+      max-height: 160px;
       overflow-y: auto;
-      color: #9ab;
+      color: var(--text-secondary);
       white-space: pre-wrap;
     }
     .metrics {
@@ -206,17 +397,26 @@
     }
     .metric {
       flex: 1;
-      min-width: 120px;
-      background: var(--surface2);
-      padding: 0.6rem 0.75rem;
-      border-radius: 6px;
+      min-width: 130px;
+      background: var(--bg-elevated);
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius-sm);
       border: 1px solid var(--border);
     }
-    .metric span { display: block; font-size: 0.7rem; color: var(--muted); }
+    .metric span {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 0.25rem;
+    }
     .metric strong {
       font-family: var(--mono);
-      font-size: 1.1rem;
-      color: var(--accent);
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--text);
     }
     .chart-box {
       background: var(--surface);
@@ -227,16 +427,31 @@
       height: 320px;
     }
     .intro-lead {
-      font-size: 1rem;
-      max-width: 72ch;
-      margin-bottom: 1rem;
+      font-size: 1.125rem;
+      font-weight: 500;
+      max-width: 62ch;
+      margin-bottom: 1.25rem;
+      color: var(--text-secondary);
+      line-height: var(--leading);
+    }
+    .hint-bar {
+      margin-top: 1.5rem;
+      padding: 1rem 1.15rem;
+      border-radius: var(--radius-sm);
+      background: var(--surface2);
+      border: 1px dashed var(--border-strong);
+      font-size: 0.925rem;
+      color: var(--muted);
+      max-width: 65ch;
     }
     code {
       font-family: var(--mono);
-      font-size: 0.85em;
+      font-size: 0.88em;
       background: var(--surface2);
-      padding: 0.1rem 0.35rem;
-      border-radius: 4px;
+      padding: 0.15rem 0.45rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      color: var(--text);
     }
     .paradigma-cards {
       display: grid;
@@ -246,12 +461,39 @@
     }
     @media (max-width: 700px) { .paradigma-cards { grid-template-columns: 1fr; } }
     .paradigma-cards article {
-      padding: 1.1rem;
+      padding: 1.35rem;
       border-radius: var(--radius);
       border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
     }
-    .paradigma-cards article.dec { background: linear-gradient(135deg, var(--decrease-dim), transparent); }
-    .paradigma-cards article.div { background: linear-gradient(135deg, var(--divide-dim), transparent); }
+    .paradigma-cards article.dec {
+      background: linear-gradient(160deg, var(--decrease-dim) 0%, var(--surface) 55%);
+    }
+    .paradigma-cards article.div {
+      background: linear-gradient(160deg, var(--divide-dim) 0%, var(--surface) 55%);
+    }
+    .paradigma-cards article p { margin-top: 0.65rem; }
+    .sim-toolbar label {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    input[type="range"] {
+      accent-color: var(--divide);
+      vertical-align: middle;
+    }
+    input[type="number"] {
+      padding: 0.4rem 0.5rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      color: var(--text);
+      font-family: var(--mono);
+      width: 4.5rem;
+    }
     .commit-row {
       display: flex;
       gap: 3px;
@@ -292,11 +534,21 @@
     table.data th { background: var(--surface2); color: var(--muted); }
   </style>
 </head>
-<body>
+<body data-theme="dark">
+  <div class="nav-backdrop" id="navBackdrop" aria-hidden="true"></div>
   <div class="shell">
-    <nav class="side" aria-label="Navigasi modul">
-      <h1>Laboratorium Paradigma Algoritme</h1>
-      <p class="sub">Divide-and-Conquer · Decrease-and-Conquer</p>
+    <nav class="side" id="sideNav" aria-label="Navigasi modul">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"></div>
+        <div>
+          <h1>Laboratorium Paradigma Algoritme</h1>
+          <p class="sub">Divide-and-Conquer · Decrease-and-Conquer</p>
+        </div>
+      </div>
+      <div class="nav-tools">
+        <input type="search" id="navFilter" placeholder="Cari modul…" autocomplete="off" />
+        <button type="button" class="btn ghost" id="themeToggle" title="Ganti tema">◐</button>
+      </div>
 
       <label>Umum</label>
       <a href="#ringkasan" class="nav-link active" data-panel="ringkasan">Ringkasan paradigma</a>
@@ -319,9 +571,15 @@
       <a href="#hull" class="nav-link tag-divide" data-panel="hull">Convex hull (divide)</a>
     </nav>
 
-    <main>
+    <div class="content-column">
+      <header class="top-bar">
+        <button type="button" class="btn secondary" id="navOpen" aria-label="Buka menu">☰</button>
+        <strong id="topTitle">Ringkasan paradigma</strong>
+      </header>
+    <main class="prose">
       <!-- RINGKASAN -->
-      <section id="ringkasan" class="panel visible" data-id="ringkasan">
+      <section id="ringkasan" class="panel visible" data-id="ringkasan" data-title="Ringkasan paradigma">
+        <div class="panel-hero">
         <span class="badge compare">Orientasi</span>
         <h2>Di balik fitur yang terasa instan</h2>
         <p class="intro-lead">
@@ -352,16 +610,20 @@
           adalah <em>Decrease-and-Conquer</em>. Fitur yang membagi kerja lalu menggabungkan (sort skala besar, kompresi, peta, matriks di GPU)
           adalah <em>Divide-and-Conquer</em>.
         </p>
-        <p style="margin-top:1rem;color:var(--muted);font-size:0.85rem;">
+        <p class="hint-bar">
           Gunakan menu kiri untuk membuka setiap studi kasus beserta simulasinya. Modul <strong>Perbandingan &amp; grafik</strong>
           merangkum biaya operasi antar-metode pada ukuran masalah yang sama.
         </p>
+        </div>
       </section>
 
       <!-- PERBANDINGAN -->
-      <section id="perbandingan" class="panel" data-id="perbandingan">
+      <section id="perbandingan" class="panel" data-id="perbandingan" data-title="Perbandingan &amp; grafik">
+        <div class="panel-hero">
         <span class="badge compare">Benchmark konseptual</span>
         <h2>Perbandingan metode &amp; grafik perhitungan</h2>
+        <p class="panel-desc">Model operasi dominan saat ukuran masalah bertambah — bukan pengukuran wall-clock di mesin Anda.</p>
+        </div>
         <div class="grid-2">
           <div class="kotak mengapa">
             <h4>Mengapa membandingkan?</h4>
@@ -380,15 +642,15 @@
         <div class="chart-box"><canvas id="chartDecrease"></canvas></div>
         <div class="chart-box"><canvas id="chartDivide"></canvas></div>
         <div class="chart-box"><canvas id="chartCross"></canvas></div>
-        <p style="margin-top:1rem;font-size:0.85rem;color:var(--muted);">
-          Catatan: nilai adalah model operasi (perbandingan, langkah rekursi, atau perkalian digit), bukan pengukuran wall-clock di mesin Anda.
-        </p>
+        <p class="hint-bar">Nilai = perbandingan, langkah rekursi, atau perkalian digit (model konseptual).</p>
       </section>
 
       <!-- GIT BISECT -->
-      <section id="bisect" class="panel" data-id="bisect">
+      <section id="bisect" class="panel" data-id="bisect" data-title="git bisect">
+        <div class="panel-hero">
         <span class="badge decrease">Decrease-and-Conquer</span>
         <h2>git bisect — binary search pada riwayat commit</h2>
+        </div>
         <div class="grid-2">
           <div class="kotak mengapa">
             <h4>Mengapa dibutuhkan?</h4>
@@ -407,6 +669,7 @@
           </div>
         </div>
         <div class="sim-wrap">
+          <header>Simulasi interaktif</header>
           <div class="sim-toolbar">
             <label>Commit: <input type="range" id="bisectN" min="16" max="512" step="16" value="128" /> <span id="bisectNval">128</span></label>
             <button type="button" class="btn decrease-btn" id="bisectStep">Langkah bisect berikutnya</button>
@@ -425,9 +688,11 @@
       </section>
 
       <!-- MOD EXP -->
-      <section id="modexp" class="panel" data-id="modexp">
+      <section id="modexp" class="panel" data-id="modexp" data-title="Eksponensiasi biner">
+        <div class="panel-hero">
         <span class="badge decrease">Decrease-and-Conquer</span>
         <h2>Eksponensiasi biner — handshake TLS &amp; tanda tangan crypto</h2>
+        </div>
         <div class="grid-2">
           <div class="kotak mengapa">
             <h4>Mengapa dibutuhkan?</h4>
@@ -446,6 +711,7 @@
           </div>
         </div>
         <div class="sim-wrap">
+          <header>Simulasi interaktif</header>
           <div class="sim-toolbar">
             <button type="button" class="btn decrease-btn" id="modexpRun">Jalankan a^e mod m</button>
             <span style="font-size:0.8rem;color:var(--muted)">a=7, e=13, m=11 (demo kecil)</span>
@@ -462,9 +728,11 @@
       </section>
 
       <!-- QUICKSELECT -->
-      <section id="quickselect" class="panel" data-id="quickselect">
+      <section id="quickselect" class="panel" data-id="quickselect" data-title="Quickselect p95">
+        <div class="panel-hero">
         <span class="badge decrease">Decrease-and-Conquer</span>
         <h2>Quickselect — persentil p95 di Grafana / Datadog</h2>
+        </div>
         <div class="grid-2">
           <div class="kotak mengapa">
             <h4>Mengapa dibutuhkan?</h4>
@@ -483,6 +751,7 @@
           </div>
         </div>
         <div class="sim-wrap">
+          <header>Simulasi interaktif</header>
           <div class="sim-toolbar">
             <label>Sampel: <input type="range" id="qsN" min="20" max="80" value="40" /></label>
             <button type="button" class="btn decrease-btn" id="qsGen">Acak latensi (ms)</button>
@@ -501,9 +770,11 @@
       </section>
 
       <!-- TIMSORT -->
-      <section id="timsort" class="panel" data-id="timsort">
+      <section id="timsort" class="panel" data-id="timsort" data-title="Timsort / insertion">
+        <div class="panel-hero">
         <span class="badge decrease">Decrease-and-Conquer</span>
         <h2>Run insertion — pola Timsort pada data hampir terurut</h2>
+        </div>
         <div class="grid-2">
           <div class="kotak mengapa">
             <h4>Mengapa dibutuhkan?</h4>
@@ -519,6 +790,7 @@
           </div>
         </div>
         <div class="sim-wrap">
+          <header>Simulasi interaktif</header>
           <div class="sim-toolbar">
             <button type="button" class="btn decrease-btn" id="tsStep">Sisipkan elemen run berikutnya</button>
             <button type="button" class="btn secondary" id="tsReset">Reset run</button>
@@ -535,9 +807,11 @@
       </section>
 
       <!-- B-TREE -->
-      <section id="btree" class="panel" data-id="btree">
+      <section id="btree" class="panel" data-id="btree" data-title="B-tree indeks">
+        <div class="panel-hero">
         <span class="badge decrease">Decrease-and-Conquer</span>
         <h2>B-tree — satu cabang, buang sisanya (PostgreSQL, MySQL, MongoDB)</h2>
+        </div>
         <div class="grid-2">
           <div class="kotak mengapa">
             <h4>Mengapa dibutuhkan?</h4>
@@ -553,6 +827,7 @@
           </div>
         </div>
         <div class="sim-wrap">
+          <header>Simulasi interaktif</header>
           <div class="sim-toolbar">
             <label>Kunci dicari: <input type="number" id="btKey" value="42" min="1" max="99" /></label>
             <button type="button" class="btn decrease-btn" id="btSearch">Cari di indeks</button>
@@ -569,9 +844,11 @@
       </section>
 
       <!-- GCD -->
-      <section id="gcd" class="panel" data-id="gcd">
+      <section id="gcd" class="panel" data-id="gcd" data-title="Euclidean GCD">
+        <div class="panel-hero">
         <span class="badge decrease">Decrease-and-Conquer</span>
         <h2>Euclidean GCD — invers modular RSA</h2>
+        </div>
         <div class="grid-2">
           <div class="kotak mengapa">
             <h4>Mengapa dibutuhkan?</h4>
@@ -587,6 +864,7 @@
           </div>
         </div>
         <div class="sim-wrap">
+          <header>Simulasi interaktif</header>
           <div class="sim-toolbar">
             <button type="button" class="btn decrease-btn" id="gcdRun">Hitung gcd(240, 46)</button>
           </div>
@@ -601,9 +879,11 @@
       </section>
 
       <!-- EXTERNAL SORT -->
-      <section id="external-sort" class="panel" data-id="external-sort">
+      <section id="external-sort" class="panel" data-id="external-sort" data-title="External merge sort">
+        <div class="panel-hero">
         <span class="badge divide">Divide-and-Conquer</span>
         <h2>External merge sort — ORDER BY &amp; ETL Spark/Hadoop</h2>
+        </div>
         <div class="grid-2">
           <div class="kotak mengapa">
             <h4>Mengapa dibutuhkan?</h4>
@@ -619,6 +899,7 @@
           </div>
         </div>
         <div class="sim-wrap">
+          <header>Simulasi interaktif</header>
           <div class="sim-toolbar">
             <button type="button" class="btn" id="esDivide">Pecah &amp; sort run</button>
             <button type="button" class="btn" id="esMerge">Merge satu level</button>
@@ -636,9 +917,11 @@
       </section>
 
       <!-- DCT -->
-      <section id="dct" class="panel" data-id="dct">
+      <section id="dct" class="panel" data-id="dct" data-title="DCT JPEG">
+        <div class="panel-hero">
         <span class="badge divide">Divide-and-Conquer</span>
         <h2>DCT 8×8 — blok JPEG (FFT family)</h2>
+        </div>
         <div class="grid-2">
           <div class="kotak mengapa">
             <h4>Mengapa dibutuhkan?</h4>
@@ -654,6 +937,7 @@
           </div>
         </div>
         <div class="sim-wrap">
+          <header>Simulasi interaktif</header>
           <div class="sim-toolbar">
             <button type="button" class="btn" id="dctStep">Langkah DCT 1D (even/odd split)</button>
             <button type="button" class="btn secondary" id="dctReset">Reset sinyal</button>
@@ -670,9 +954,11 @@
       </section>
 
       <!-- QUADTREE -->
-      <section id="quadtree" class="panel" data-id="quadtree">
+      <section id="quadtree" class="panel" data-id="quadtree" data-title="Quadtree">
+        <div class="panel-hero">
         <span class="badge divide">Divide-and-Conquer</span>
         <h2>Quadtree — fisika game &amp; ubin Google Maps</h2>
+        </div>
         <div class="grid-2">
           <div class="kotak mengapa">
             <h4>Mengapa dibutuhkan?</h4>
@@ -688,6 +974,7 @@
           </div>
         </div>
         <div class="sim-wrap">
+          <header>Simulasi interaktif</header>
           <div class="sim-toolbar">
             <button type="button" class="btn" id="qtBuild">Bagi ruang (quadtree)</button>
             <button type="button" class="btn secondary" id="qtReset">Reset objek</button>
@@ -704,9 +991,11 @@
       </section>
 
       <!-- KARATSUBA -->
-      <section id="karatsuba" class="panel" data-id="karatsuba">
+      <section id="karatsuba" class="panel" data-id="karatsuba" data-title="Karatsuba">
+        <div class="panel-hero">
         <span class="badge divide">Divide-and-Conquer</span>
         <h2>Karatsuba — BigInteger &amp; verifikasi blockchain</h2>
+        </div>
         <div class="grid-2">
           <div class="kotak mengapa">
             <h4>Mengapa dibutuhkan?</h4>
@@ -722,6 +1011,7 @@
           </div>
         </div>
         <div class="sim-wrap">
+          <header>Simulasi interaktif</header>
           <div class="sim-toolbar">
             <label>Digit: <input type="range" id="karN" min="4" max="64" step="4" value="16" /></label>
             <button type="button" class="btn" id="karRun">Bandingkan mul</button>
@@ -737,9 +1027,11 @@
       </section>
 
       <!-- MATRIKS -->
-      <section id="matriks" class="panel" data-id="matriks">
+      <section id="matriks" class="panel" data-id="matriks" data-title="Matriks blok">
+        <div class="panel-hero">
         <span class="badge divide">Divide-and-Conquer</span>
         <h2>Perkalian matriks blok — GPU &amp; neural network</h2>
+        </div>
         <div class="grid-2">
           <div class="kotak mengapa">
             <h4>Mengapa dibutuhkan?</h4>
@@ -755,6 +1047,7 @@
           </div>
         </div>
         <div class="sim-wrap">
+          <header>Simulasi interaktif</header>
           <div class="sim-toolbar">
             <label>Ukuran: <input type="range" id="matN" min="4" max="16" step="4" value="8" /></label>
             <button type="button" class="btn" id="matRun">Simulasi tile 2×2</button>
@@ -771,9 +1064,11 @@
       </section>
 
       <!-- CONVEX HULL -->
-      <section id="hull" class="panel" data-id="hull">
+      <section id="hull" class="panel" data-id="hull" data-title="Convex hull">
+        <div class="panel-hero">
         <span class="badge divide">Divide-and-Conquer</span>
         <h2>Convex hull — divide &amp; merge (komputasi geometri)</h2>
+        </div>
         <div class="grid-2">
           <div class="kotak mengapa">
             <h4>Mengapa dibutuhkan?</h4>
@@ -789,6 +1084,7 @@
           </div>
         </div>
         <div class="sim-wrap">
+          <header>Simulasi interaktif</header>
           <div class="sim-toolbar">
             <button type="button" class="btn" id="hullGen">Acak titik</button>
             <button type="button" class="btn" id="hullRun">Hitung hull (divide)</button>
@@ -805,6 +1101,7 @@
         </div>
       </section>
     </main>
+    </div>
   </div>
 
   <script>
@@ -814,10 +1111,52 @@
   /* ---------- Navigasi panel ---------- */
   const links = document.querySelectorAll('.nav-link');
   const panels = document.querySelectorAll('.panel');
-  function showPanel(id) {
-    panels.forEach((p) => p.classList.toggle('visible', p.dataset.id === id));
-    links.forEach((a) => a.classList.toggle('active', a.dataset.panel === id));
+  const topTitle = document.getElementById('topTitle');
+  const sideNav = document.getElementById('sideNav');
+  const navBackdrop = document.getElementById('navBackdrop');
+
+  function closeMobileNav() {
+    sideNav.classList.remove('open');
+    navBackdrop.classList.remove('show');
   }
+
+  function showPanel(id) {
+    panels.forEach((p) => {
+      const on = p.dataset.id === id;
+      p.classList.toggle('visible', on);
+      if (on && p.dataset.title) topTitle.textContent = p.dataset.title;
+    });
+    links.forEach((a) => a.classList.toggle('active', a.dataset.panel === id));
+    closeMobileNav();
+  }
+
+  document.getElementById('navOpen').addEventListener('click', () => {
+    sideNav.classList.add('open');
+    navBackdrop.classList.add('show');
+  });
+  navBackdrop.addEventListener('click', closeMobileNav);
+
+  const themeToggle = document.getElementById('themeToggle');
+  const savedTheme = localStorage.getItem('lab-theme');
+  if (savedTheme) document.body.dataset.theme = savedTheme;
+  themeToggle.textContent = document.body.dataset.theme === 'light' ? '☀' : '◐';
+  themeToggle.addEventListener('click', () => {
+    const next = document.body.dataset.theme === 'light' ? 'dark' : 'light';
+    document.body.dataset.theme = next;
+    localStorage.setItem('lab-theme', next);
+    themeToggle.textContent = next === 'light' ? '☀' : '◐';
+    refreshCharts();
+  });
+
+  const navFilter = document.getElementById('navFilter');
+  navFilter.addEventListener('input', () => {
+    const q = navFilter.value.trim().toLowerCase();
+    links.forEach((a) => {
+      const text = a.textContent.toLowerCase();
+      a.hidden = q.length > 0 && !text.includes(q);
+    });
+  });
+
   links.forEach((a) => {
     a.addEventListener('click', (e) => {
       e.preventDefault();
@@ -855,15 +1194,25 @@
     const matBlock = labels.map((n) => n * n * n);
     const modexp = labels.map((n) => Math.log2(n) * 2);
 
+    const tick = getComputedStyle(document.body).getPropertyValue('--muted').trim() || '#8fa3bc';
+    const grid = getComputedStyle(document.body).getPropertyValue('--border').trim() || '#2d3f56';
+    const titleColor = getComputedStyle(document.body).getPropertyValue('--text').trim() || '#e8edf4';
+    const legend = getComputedStyle(document.body).getPropertyValue('--text-secondary').trim() || '#c5d0de';
     const common = {
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { legend: { labels: { color: '#c5d0de' } } },
+      plugins: { legend: { labels: { color: legend, font: { family: "'Plus Jakarta Sans'" } } } },
       scales: {
-        x: { ticks: { color: '#8fa3bc' }, grid: { color: '#2d3f56' } },
-        y: { ticks: { color: '#8fa3bc' }, grid: { color: '#2d3f56' } },
+        x: { ticks: { color: tick }, grid: { color: grid } },
+        y: { ticks: { color: tick }, grid: { color: grid } },
       },
     };
+    const titleOpts = (text) => ({
+      display: true,
+      text,
+      color: titleColor,
+      font: { size: 14, weight: '600', family: "'Plus Jakarta Sans'" },
+    });
 
     if (chartDec) chartDec.destroy();
     chartDec = new Chart(document.getElementById('chartDecrease'), {
@@ -877,7 +1226,7 @@
           { label: 'Eksponensiasi biner (log e)', data: modexp, borderColor: '#a8e6cf', tension: 0.2 },
         ],
       },
-      options: { ...common, plugins: { ...common.plugins, title: { display: true, text: 'Decrease-and-Conquer — operasi vs n', color: '#e8edf4' } } },
+      options: { ...common, plugins: { ...common.plugins, title: titleOpts('Decrease-and-Conquer — operasi vs n') } },
     });
 
     if (chartDiv) chartDiv.destroy();
@@ -891,7 +1240,7 @@
           { label: 'Mul digit naif (n²)', data: naiveMul, borderColor: '#ff6b6b', tension: 0.2 },
         ],
       },
-      options: { ...common, plugins: { ...common.plugins, title: { display: true, text: 'Divide-and-Conquer — operasi vs n', color: '#e8edf4' } } },
+      options: { ...common, plugins: { ...common.plugins, title: titleOpts('Divide-and-Conquer — operasi vs n') } },
     });
 
     if (chartCross) chartCross.destroy();
@@ -904,7 +1253,7 @@
           { label: 'Divide / naive (full sort / karatsuba)', data: [fullSort[labels.length - 2] || 4000, 0, merge[merge.length - 1], karatsuba[karatsuba.length - 1]], backgroundColor: '#7c9cff' },
         ],
       },
-      options: { ...common, plugins: { ...common.plugins, title: { display: true, text: 'Perbandingan lintas kasus (skala relatif)', color: '#e8edf4' } } },
+      options: { ...common, plugins: { ...common.plugins, title: titleOpts('Perbandingan lintas kasus (skala relatif)') } },
     });
   }
   document.getElementById('btnRefreshCharts').addEventListener('click', refreshCharts);
