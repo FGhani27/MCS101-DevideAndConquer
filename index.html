@@ -1,0 +1,1451 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laboratorium Divide-and-Conquer &amp; Decrease-and-Conquer</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #1a2332;
+      --surface2: #243044;
+      --border: #2d3f56;
+      --text: #e8edf4;
+      --muted: #8fa3bc;
+      --decrease: #3dd6c3;
+      --decrease-dim: rgba(61, 214, 195, 0.15);
+      --divide: #7c9cff;
+      --divide-dim: rgba(124, 156, 255, 0.15);
+      --accent: #ffb347;
+      --danger: #ff6b6b;
+      --ok: #6bcf7f;
+      --mono: "JetBrains Mono", "Fira Code", "Consolas", monospace;
+      --sans: "Segoe UI", system-ui, sans-serif;
+      --radius: 10px;
+      --nav-w: 280px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+    .shell {
+      display: grid;
+      grid-template-columns: var(--nav-w) 1fr;
+      min-height: 100vh;
+    }
+    @media (max-width: 900px) {
+      .shell { grid-template-columns: 1fr; }
+      nav.side { position: relative; height: auto; }
+    }
+    nav.side {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 1.25rem 1rem;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    nav.side h1 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      margin-bottom: 0.35rem;
+      line-height: 1.35;
+    }
+    nav.side .sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 1.25rem;
+    }
+    nav.side label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      display: block;
+      margin: 1rem 0 0.4rem;
+    }
+    nav.side a {
+      display: block;
+      padding: 0.45rem 0.65rem;
+      border-radius: 6px;
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.82rem;
+      border-left: 3px solid transparent;
+    }
+    nav.side a:hover { background: var(--surface2); }
+    nav.side a.active {
+      background: var(--surface2);
+      border-left-color: var(--accent);
+    }
+    nav.side a.tag-decrease.active { border-left-color: var(--decrease); }
+    nav.side a.tag-divide.active { border-left-color: var(--divide); }
+    main {
+      padding: 1.5rem 2rem 3rem;
+      max-width: 1100px;
+    }
+    section.panel {
+      display: none;
+      animation: fade 0.25s ease;
+    }
+    section.panel.visible { display: block; }
+    @keyframes fade {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: none; }
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.2rem 0.55rem;
+      border-radius: 4px;
+      margin-bottom: 0.5rem;
+    }
+    .badge.decrease { background: var(--decrease-dim); color: var(--decrease); }
+    .badge.divide { background: var(--divide-dim); color: var(--divide); }
+    .badge.compare { background: rgba(255, 179, 71, 0.15); color: var(--accent); }
+    h2 {
+      font-size: 1.45rem;
+      font-weight: 650;
+      margin-bottom: 0.75rem;
+    }
+    h3 { font-size: 1rem; margin: 1.25rem 0 0.5rem; color: var(--accent); }
+    p, li { font-size: 0.92rem; color: #c5d0de; }
+    ul { margin-left: 1.2rem; margin-bottom: 0.75rem; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin: 1rem 0;
+    }
+    @media (max-width: 700px) { .grid-2 { grid-template-columns: 1fr; } }
+    .kotak {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.1rem;
+    }
+    .kotak h4 {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+    }
+    .kotak.mengapa { border-left: 3px solid var(--decrease); }
+    .kotak.studi { border-left: 3px solid var(--divide); }
+    .sim-wrap {
+      margin-top: 1.25rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .sim-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+      padding: 0.75rem 1rem;
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+    }
+    .sim-toolbar button, .sim-toolbar input[type="range"] {
+      font-family: inherit;
+    }
+    button.btn {
+      background: var(--divide);
+      color: #0f1419;
+      border: none;
+      padding: 0.45rem 0.9rem;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.btn:hover { filter: brightness(1.08); }
+    button.btn.secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    button.btn.decrease-btn { background: var(--decrease); }
+    .sim-body { padding: 1rem; min-height: 200px; }
+    canvas.viz {
+      width: 100%;
+      max-width: 100%;
+      background: #121820;
+      border-radius: 6px;
+      display: block;
+    }
+    .log {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      background: #0a0e14;
+      border-radius: 6px;
+      padding: 0.65rem 0.75rem;
+      margin-top: 0.75rem;
+      max-height: 140px;
+      overflow-y: auto;
+      color: #9ab;
+      white-space: pre-wrap;
+    }
+    .metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 0.75rem;
+    }
+    .metric {
+      flex: 1;
+      min-width: 120px;
+      background: var(--surface2);
+      padding: 0.6rem 0.75rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .metric span { display: block; font-size: 0.7rem; color: var(--muted); }
+    .metric strong {
+      font-family: var(--mono);
+      font-size: 1.1rem;
+      color: var(--accent);
+    }
+    .chart-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+      margin-top: 1rem;
+      height: 320px;
+    }
+    .intro-lead {
+      font-size: 1rem;
+      max-width: 72ch;
+      margin-bottom: 1rem;
+    }
+    code {
+      font-family: var(--mono);
+      font-size: 0.85em;
+      background: var(--surface2);
+      padding: 0.1rem 0.35rem;
+      border-radius: 4px;
+    }
+    .paradigma-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin: 1.25rem 0;
+    }
+    @media (max-width: 700px) { .paradigma-cards { grid-template-columns: 1fr; } }
+    .paradigma-cards article {
+      padding: 1.1rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+    }
+    .paradigma-cards article.dec { background: linear-gradient(135deg, var(--decrease-dim), transparent); }
+    .paradigma-cards article.div { background: linear-gradient(135deg, var(--divide-dim), transparent); }
+    .commit-row {
+      display: flex;
+      gap: 3px;
+      flex-wrap: wrap;
+      margin: 0.5rem 0;
+    }
+    .commit {
+      width: 14px;
+      height: 14px;
+      border-radius: 2px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+    }
+    .commit.bad { background: var(--danger); }
+    .commit.good { background: var(--ok); }
+    .commit.mid { box-shadow: 0 0 0 2px var(--accent); }
+    .commit.discarded { opacity: 0.2; }
+    .bar-chart-inline { display: flex; align-items: flex-end; gap: 4px; height: 120px; margin-top: 0.5rem; }
+    .bar-chart-inline .bar {
+      flex: 1;
+      background: var(--divide);
+      border-radius: 2px 2px 0 0;
+      min-width: 8px;
+      transition: height 0.3s;
+    }
+    .bar-chart-inline .bar.sel { background: var(--decrease); }
+    table.data {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      margin-top: 0.5rem;
+    }
+    table.data th, table.data td {
+      border: 1px solid var(--border);
+      padding: 0.4rem 0.5rem;
+      text-align: left;
+    }
+    table.data th { background: var(--surface2); color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <nav class="side" aria-label="Navigasi modul">
+      <h1>Laboratorium Paradigma Algoritme</h1>
+      <p class="sub">Divide-and-Conquer · Decrease-and-Conquer</p>
+
+      <label>Umum</label>
+      <a href="#ringkasan" class="nav-link active" data-panel="ringkasan">Ringkasan paradigma</a>
+      <a href="#perbandingan" class="nav-link" data-panel="perbandingan">Perbandingan &amp; grafik</a>
+
+      <label>Decrease-and-Conquer</label>
+      <a href="#bisect" class="nav-link tag-decrease" data-panel="bisect">git bisect (binary search)</a>
+      <a href="#modexp" class="nav-link tag-decrease" data-panel="modexp">Eksponensiasi biner (TLS/RSA)</a>
+      <a href="#quickselect" class="nav-link tag-decrease" data-panel="quickselect">Quickselect &amp; p95 APM</a>
+      <a href="#timsort" class="nav-link tag-decrease" data-panel="timsort">Timsort / insertion run</a>
+      <a href="#btree" class="nav-link tag-decrease" data-panel="btree">B-tree indeks DB</a>
+      <a href="#gcd" class="nav-link tag-decrease" data-panel="gcd">Euclidean GCD (RSA)</a>
+
+      <label>Divide-and-Conquer</label>
+      <a href="#external-sort" class="nav-link tag-divide" data-panel="external-sort">External merge sort</a>
+      <a href="#dct" class="nav-link tag-divide" data-panel="dct">DCT blok JPEG</a>
+      <a href="#quadtree" class="nav-link tag-divide" data-panel="quadtree">Quadtree &amp; peta</a>
+      <a href="#karatsuba" class="nav-link tag-divide" data-panel="karatsuba">Karatsuba BigInteger</a>
+      <a href="#matriks" class="nav-link tag-divide" data-panel="matriks">Perkalian matriks blok</a>
+      <a href="#hull" class="nav-link tag-divide" data-panel="hull">Convex hull (divide)</a>
+    </nav>
+
+    <main>
+      <!-- RINGKASAN -->
+      <section id="ringkasan" class="panel visible" data-id="ringkasan">
+        <span class="badge compare">Orientasi</span>
+        <h2>Di balik fitur yang terasa instan</h2>
+        <p class="intro-lead">
+          Di produk yang dipakai sehari-hari, kedua pola ini biasanya tidak tampil sebagai “algoritma kuliah”.
+          Mereka tersembunyi di balik fitur yang terasa instan: mencari bug, mengurutkan jutaan baris,
+          menghitung latensi, atau membuka halaman HTTPS.
+        </p>
+        <div class="paradigma-cards">
+          <article class="dec">
+            <span class="badge decrease">Decrease-and-Conquer</span>
+            <p><strong>Satu keputusan membuang sebagian besar ruang masalah</strong>, lalu hanya sisi yang tersisa yang dikerjakan.</p>
+            <ul>
+              <li>Contoh: <code>git bisect</code>, indeks B-tree, persentil p95, eksponensiasi biner.</li>
+              <li>Kompleksitas tipikal: <code>O(log n)</code> langkah keputusan.</li>
+            </ul>
+          </article>
+          <article class="div">
+            <span class="badge divide">Divide-and-Conquer</span>
+            <p><strong>Seluruh data harus diproses</strong>; pekerjaan dipecah ke banyak bagian (atau pekerja), lalu hasilnya digabung (<em>combine</em>).</p>
+            <ul>
+              <li>Contoh: external sort, FFT/DCT, quadtree, Karatsuba, blok matriks GPU.</li>
+              <li>Kompleksitas tipikal: <code>O(n log n)</code> atau paralel <code>O(n/p)</code> per worker.</li>
+            </ul>
+          </article>
+        </div>
+        <p>
+          <strong>Singkatnya:</strong> fitur yang membuang setengah kemungkinan setiap langkah (bisect, indeks, persentil, kripto)
+          adalah <em>Decrease-and-Conquer</em>. Fitur yang membagi kerja lalu menggabungkan (sort skala besar, kompresi, peta, matriks di GPU)
+          adalah <em>Divide-and-Conquer</em>.
+        </p>
+        <p style="margin-top:1rem;color:var(--muted);font-size:0.85rem;">
+          Gunakan menu kiri untuk membuka setiap studi kasus beserta simulasinya. Modul <strong>Perbandingan &amp; grafik</strong>
+          merangkum biaya operasi antar-metode pada ukuran masalah yang sama.
+        </p>
+      </section>
+
+      <!-- PERBANDINGAN -->
+      <section id="perbandingan" class="panel" data-id="perbandingan">
+        <span class="badge compare">Benchmark konseptual</span>
+        <h2>Perbandingan metode &amp; grafik perhitungan</h2>
+        <div class="grid-2">
+          <div class="kotak mengapa">
+            <h4>Mengapa membandingkan?</h4>
+            <p>
+              Tim SRE dan engineer memilih struktur data dan pipeline berdasarkan <em>order of growth</em>, bukan hanya konstanta.
+              Grafik di bawah memodelkan jumlah operasi dominan saat <code>n</code> (commit, sampel latensi, elemen array, dll.) bertambah.
+            </p>
+          </div>
+          <div class="kotak">
+            <h4>Parameter simulasi</h4>
+            <label for="rangeN">Ukuran masalah maks. <code>n</code> = <span id="lblN">1024</span></label>
+            <input type="range" id="rangeN" min="64" max="4096" step="64" value="1024" style="width:100%" />
+            <button type="button" class="btn" id="btnRefreshCharts" style="margin-top:0.5rem">Hitung ulang grafik</button>
+          </div>
+        </div>
+        <div class="chart-box"><canvas id="chartDecrease"></canvas></div>
+        <div class="chart-box"><canvas id="chartDivide"></canvas></div>
+        <div class="chart-box"><canvas id="chartCross"></canvas></div>
+        <p style="margin-top:1rem;font-size:0.85rem;color:var(--muted);">
+          Catatan: nilai adalah model operasi (perbandingan, langkah rekursi, atau perkalian digit), bukan pengukuran wall-clock di mesin Anda.
+        </p>
+      </section>
+
+      <!-- GIT BISECT -->
+      <section id="bisect" class="panel" data-id="bisect">
+        <span class="badge decrease">Decrease-and-Conquer</span>
+        <h2>git bisect — binary search pada riwayat commit</h2>
+        <div class="grid-2">
+          <div class="kotak mengapa">
+            <h4>Mengapa dibutuhkan?</h4>
+            <ul>
+              <li>Regresi di repo besar: linear scan ribuan commit tidak skala untuk tim yang rilis setiap hari.</li>
+              <li>Satu build di commit tengah membuang ~50% riwayat — pola decrease, bukan divide seluruh tree.</li>
+              <li>~10 langkah untuk ~1000 commit vs ~1000 build linear.</li>
+            </ul>
+          </div>
+          <div class="kotak studi">
+            <h4>Studi kasus produksi</h4>
+            <p>
+              <code>git bisect</code> memakai binary search. Build di commit tengah gagal → separuh yang lebih baru dibuang;
+              berhasil → separuh yang lebih lama dibuang. Tim debug regresi mengandalkan ini setiap hari.
+            </p>
+          </div>
+        </div>
+        <div class="sim-wrap">
+          <div class="sim-toolbar">
+            <label>Commit: <input type="range" id="bisectN" min="16" max="512" step="16" value="128" /> <span id="bisectNval">128</span></label>
+            <button type="button" class="btn decrease-btn" id="bisectStep">Langkah bisect berikutnya</button>
+            <button type="button" class="btn secondary" id="bisectReset">Reset</button>
+          </div>
+          <div class="sim-body">
+            <div class="commit-row" id="bisectCommits"></div>
+            <div class="metrics">
+              <div class="metric"><span>Langkah</span><strong id="bisectSteps">0</strong></div>
+              <div class="metric"><span>Sisa kandidat</span><strong id="bisectLeft">0</strong></div>
+              <div class="metric"><span>Perkiraan linear</span><strong id="bisectLinear">0</strong></div>
+            </div>
+            <div class="log" id="bisectLog">Siap. Commit pertama = BAD (regresi), terakhir = GOOD.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MOD EXP -->
+      <section id="modexp" class="panel" data-id="modexp">
+        <span class="badge decrease">Decrease-and-Conquer</span>
+        <h2>Eksponensiasi biner — handshake TLS &amp; tanda tangan crypto</h2>
+        <div class="grid-2">
+          <div class="kotak mengapa">
+            <h4>Mengapa dibutuhkan?</h4>
+            <ul>
+              <li><code>a^e mod m</code> naif = <code>O(e)</code> perkalian — tidak realistis untuk kunci 2048-bit.</li>
+              <li>Eksponen dibelah dua: kuadrat modular berulang, kalikan hanya jika bit eksponen = 1.</li>
+              <li>Dipakai browser saat TLS handshake dan dompet saat menandatangani transaksi.</li>
+            </ul>
+          </div>
+          <div class="kotak studi">
+            <h4>Studi kasus produksi</h4>
+            <p>
+              Perpustakaan kriptografi menghitung pangkat modular dengan eksponensiasi biner.
+              Kunci RSA 2048-bit tidak praktis dihitung dengan perkalian satu-per-satu.
+            </p>
+          </div>
+        </div>
+        <div class="sim-wrap">
+          <div class="sim-toolbar">
+            <button type="button" class="btn decrease-btn" id="modexpRun">Jalankan a^e mod m</button>
+            <span style="font-size:0.8rem;color:var(--muted)">a=7, e=13, m=11 (demo kecil)</span>
+          </div>
+          <div class="sim-body">
+            <div class="metrics">
+              <div class="metric"><span>Hasil</span><strong id="modexpRes">—</strong></div>
+              <div class="metric"><span>Perkalian modular</span><strong id="modexpMul">0</strong></div>
+              <div class="metric"><span>Naif (e langkah)</span><strong id="modexpNaif">13</strong></div>
+            </div>
+            <div class="log" id="modexpLog"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- QUICKSELECT -->
+      <section id="quickselect" class="panel" data-id="quickselect">
+        <span class="badge decrease">Decrease-and-Conquer</span>
+        <h2>Quickselect — persentil p95 di Grafana / Datadog</h2>
+        <div class="grid-2">
+          <div class="kotak mengapa">
+            <h4>Mengapa dibutuhkan?</h4>
+            <ul>
+              <li>Dashboard butuh elemen ke-<code>k</code> (mis. p95), bukan seluruh log terurut.</li>
+              <li>Quickselect decrease: satu pivot membuang separuh sampel setiap putaran.</li>
+              <li>Pada jutaan sampel/menit, full sort terlalu mahal untuk agregasi streaming.</li>
+            </ul>
+          </div>
+          <div class="kotak studi">
+            <h4>Studi kasus produksi</h4>
+            <p>
+              APM menghitung “95% request di bawah 200 ms” dengan quickselect atau variannya —
+              hanya butuh elemen ke-k, bukan sort penuh.
+            </p>
+          </div>
+        </div>
+        <div class="sim-wrap">
+          <div class="sim-toolbar">
+            <label>Sampel: <input type="range" id="qsN" min="20" max="80" value="40" /></label>
+            <button type="button" class="btn decrease-btn" id="qsGen">Acak latensi (ms)</button>
+            <button type="button" class="btn" id="qsRun">Hitung p95 (k-th)</button>
+          </div>
+          <div class="sim-body">
+            <div class="bar-chart-inline" id="qsBars"></div>
+            <div class="metrics">
+              <div class="metric"><span>p95 (ms)</span><strong id="qsP95">—</strong></div>
+              <div class="metric"><span>Operasi partition</span><strong id="qsOps">0</strong></div>
+              <div class="metric"><span>Sort penuh (perkiraan)</span><strong id="qsSortOps">0</strong></div>
+            </div>
+            <div class="log" id="qsLog"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TIMSORT -->
+      <section id="timsort" class="panel" data-id="timsort">
+        <span class="badge decrease">Decrease-and-Conquer</span>
+        <h2>Run insertion — pola Timsort pada data hampir terurut</h2>
+        <div class="grid-2">
+          <div class="kotak mengapa">
+            <h4>Mengapa dibutuhkan?</h4>
+            <ul>
+              <li>Log berdasarkan waktu, ID monoton, hasil query sering <em>hampir sorted</em>.</li>
+              <li>Potongan kecil diselesaikan insertion sort — decrease ukuran inversi, bukan divide seluruh array dulu.</li>
+              <li>Python <code>sorted</code> dan Java <code>Arrays.sort</code> (objek) memakai Timsort.</li>
+            </ul>
+          </div>
+          <div class="kotak studi">
+            <h4>Studi kasus produksi</h4>
+            <p>Data nyata sering hanya perlu beberapa sisipan pada run kecil, bukan pengurutan penuh <code>O(n log n)</code>.</p>
+          </div>
+        </div>
+        <div class="sim-wrap">
+          <div class="sim-toolbar">
+            <button type="button" class="btn decrease-btn" id="tsStep">Sisipkan elemen run berikutnya</button>
+            <button type="button" class="btn secondary" id="tsReset">Reset run</button>
+          </div>
+          <div class="sim-body">
+            <div class="bar-chart-inline" id="tsBars"></div>
+            <div class="metrics">
+              <div class="metric"><span>Perbandingan insertion</span><strong id="tsCmp">0</strong></div>
+              <div class="metric"><span>Merge sort (sama n)</span><strong id="tsMerge">0</strong></div>
+            </div>
+            <div class="log" id="tsLog"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- B-TREE -->
+      <section id="btree" class="panel" data-id="btree">
+        <span class="badge decrease">Decrease-and-Conquer</span>
+        <h2>B-tree — satu cabang, buang sisanya (PostgreSQL, MySQL, MongoDB)</h2>
+        <div class="grid-2">
+          <div class="kotak mengapa">
+            <h4>Mengapa dibutuhkan?</h4>
+            <ul>
+              <li>Disk I/O mahal: faktor branching &gt; 2 agar satu pembacaan membawa banyak kunci.</li>
+              <li>Setiap simpul = satu keputusan decrease (pilih child), sama spirit dengan binary search.</li>
+              <li>Indeks menunjuk satu halaman data tanpa scan tabel penuh.</li>
+            </ul>
+          </div>
+          <div class="kotak studi">
+            <h4>Studi kasus produksi</h4>
+            <p>B-tree di DBMS memilih satu cabang per node dan membuang cabang lain — pola decrease dengan fanout tinggi.</p>
+          </div>
+        </div>
+        <div class="sim-wrap">
+          <div class="sim-toolbar">
+            <label>Kunci dicari: <input type="number" id="btKey" value="42" min="1" max="99" /></label>
+            <button type="button" class="btn decrease-btn" id="btSearch">Cari di indeks</button>
+          </div>
+          <div class="sim-body">
+            <canvas class="viz" id="btCanvas" width="700" height="220"></canvas>
+            <div class="metrics">
+              <div class="metric"><span>Node dikunjungi</span><strong id="btNodes">0</strong></div>
+              <div class="metric"><span>Scan linear (perkiraan)</span><strong id="btLinear">0</strong></div>
+            </div>
+            <div class="log" id="btLog"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- GCD -->
+      <section id="gcd" class="panel" data-id="gcd">
+        <span class="badge decrease">Decrease-and-Conquer</span>
+        <h2>Euclidean GCD — invers modular RSA</h2>
+        <div class="grid-2">
+          <div class="kotak mengapa">
+            <h4>Mengapa dibutuhkan?</h4>
+            <ul>
+              <li>Membuat/memverifikasi kunci RSA butuh GCD dan invers modular.</li>
+              <li>Algoritma Euclid: <code>gcd(a,b) = gcd(b, a mod b)</code> — ukuran pasangan bilangan mengecil tiap langkah.</li>
+              <li>Decrease, bukan divide masalah menjadi dua sub-masalah seimbang.</li>
+            </ul>
+          </div>
+          <div class="kotak studi">
+            <h4>Studi kasus produksi</h4>
+            <p>Dipakai di stack kripto yang sama dengan eksponensiasi biner saat generate dan verify kunci.</p>
+          </div>
+        </div>
+        <div class="sim-wrap">
+          <div class="sim-toolbar">
+            <button type="button" class="btn decrease-btn" id="gcdRun">Hitung gcd(240, 46)</button>
+          </div>
+          <div class="sim-body">
+            <div class="metrics">
+              <div class="metric"><span>gcd</span><strong id="gcdVal">—</strong></div>
+              <div class="metric"><span>Iterasi</span><strong id="gcdIter">0</strong></div>
+            </div>
+            <div class="log" id="gcdLog"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- EXTERNAL SORT -->
+      <section id="external-sort" class="panel" data-id="external-sort">
+        <span class="badge divide">Divide-and-Conquer</span>
+        <h2>External merge sort — ORDER BY &amp; ETL Spark/Hadoop</h2>
+        <div class="grid-2">
+          <div class="kotak mengapa">
+            <h4>Mengapa dibutuhkan?</h4>
+            <ul>
+              <li>Tabel tidak muat RAM → pecah file jadi <em>run</em>, sort tiap run, merge (combine).</li>
+              <li>Divide seluruh dataset; setiap bagian wajib disentuh — beda dengan bisect yang membuang data.</li>
+              <li>Spark/Hadoop: map (pecah) + reduce (gabung) — pola yang sama di klaster.</li>
+            </ul>
+          </div>
+          <div class="kotak studi">
+            <h4>Studi kasus produksi</h4>
+            <p>Database dan pipeline ETL memecah berkas, mengurutkan tiap run, lalu menggabungkan seperti merge sort — external sort.</p>
+          </div>
+        </div>
+        <div class="sim-wrap">
+          <div class="sim-toolbar">
+            <button type="button" class="btn" id="esDivide">Pecah &amp; sort run</button>
+            <button type="button" class="btn" id="esMerge">Merge satu level</button>
+            <button type="button" class="btn secondary" id="esReset">Reset</button>
+          </div>
+          <div class="sim-body">
+            <div id="esRuns" style="font-family:var(--mono);font-size:0.8rem;"></div>
+            <div class="metrics">
+              <div class="metric"><span>Run aktif</span><strong id="esRunCount">0</strong></div>
+              <div class="metric"><span>Pass merge</span><strong id="esPass">0</strong></div>
+            </div>
+            <div class="log" id="esLog"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DCT -->
+      <section id="dct" class="panel" data-id="dct">
+        <span class="badge divide">Divide-and-Conquer</span>
+        <h2>DCT 8×8 — blok JPEG (FFT family)</h2>
+        <div class="grid-2">
+          <div class="kotak mengapa">
+            <h4>Mengapa dibutuhkan?</h4>
+            <ul>
+              <li>Gambar dipecah blok 8×8; transform frekuensi (DCT) per blok via divide rekursif (FFT).</li>
+              <li>Seluruh piksel diproses — tidak bisa buang setengah blok secara sembarang.</li>
+              <li>MP3/MRI memakai FFT serupa: pisah frekuensi lalu buang yang tidak terdengar/tidak dipakai.</li>
+            </ul>
+          </div>
+          <div class="kotak studi">
+            <h4>Studi kasus produksi</h4>
+            <p>JPEG memecah gambar menjadi blok 8×8 dan mentransformasi dengan DCT; tanpa pemecahan, kompresi tidak skala.</p>
+          </div>
+        </div>
+        <div class="sim-wrap">
+          <div class="sim-toolbar">
+            <button type="button" class="btn" id="dctStep">Langkah DCT 1D (even/odd split)</button>
+            <button type="button" class="btn secondary" id="dctReset">Reset sinyal</button>
+          </div>
+          <div class="sim-body">
+            <canvas class="viz" id="dctCanvas" width="700" height="160"></canvas>
+            <div class="metrics">
+              <div class="metric"><span>Level rekursi</span><strong id="dctLevel">0</strong></div>
+              <div class="metric"><span>Operasi butterfly</span><strong id="dctOps">0</strong></div>
+            </div>
+            <div class="log" id="dctLog"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- QUADTREE -->
+      <section id="quadtree" class="panel" data-id="quadtree">
+        <span class="badge divide">Divide-and-Conquer</span>
+        <h2>Quadtree — fisika game &amp; ubin Google Maps</h2>
+        <div class="grid-2">
+          <div class="kotak mengapa">
+            <h4>Mengapa dibutuhkan?</h4>
+            <ul>
+              <li>Cek semua pasangan objek = <code>O(n²)</code> — tidak skala untuk dunia game terbuka.</li>
+              <li>Ruang dibelah empat; tiap kuadran diselesaikan, collision hanya di dekat batas.</li>
+              <li>Maps: ubin zoom-out = gabungan empat ubin zoom-in — divide + combine.</li>
+            </ul>
+          </div>
+          <div class="kotak studi">
+            <h4>Studi kasus produksi</h4>
+            <p>Quadtree/BSP membelah ruang; Google Maps memuat ubin terpisah sesuai viewport.</p>
+          </div>
+        </div>
+        <div class="sim-wrap">
+          <div class="sim-toolbar">
+            <button type="button" class="btn" id="qtBuild">Bagi ruang (quadtree)</button>
+            <button type="button" class="btn secondary" id="qtReset">Reset objek</button>
+          </div>
+          <div class="sim-body">
+            <canvas class="viz" id="qtCanvas" width="700" height="360"></canvas>
+            <div class="metrics">
+              <div class="metric"><span>Node quadtree</span><strong id="qtNodes">0</strong></div>
+              <div class="metric"><span>Cek naif</span><strong id="qtNaive">0</strong></div>
+              <div class="metric"><span>Cek spatial</span><strong id="qtSmart">0</strong></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- KARATSUBA -->
+      <section id="karatsuba" class="panel" data-id="karatsuba">
+        <span class="badge divide">Divide-and-Conquer</span>
+        <h2>Karatsuba — BigInteger &amp; verifikasi blockchain</h2>
+        <div class="grid-2">
+          <div class="kotak mengapa">
+            <h4>Mengapa dibutuhkan?</h4>
+            <ul>
+              <li>Perkalian digit-per-digit pada ribuan bit lambat untuk verify blok/sertifikat.</li>
+              <li>Karatsuba: belah bilangan, 3 mul pada setengah ukuran, combine — <code>O(n^log₂3)</code>.</li>
+              <li>Java <code>BigInteger</code>, Python int, tanda tangan blockchain memakai varian ini.</li>
+            </ul>
+          </div>
+          <div class="kotak studi">
+            <h4>Studi kasus produksi</h4>
+            <p>Perbedaan terasa saat memverifikasi blok dengan bilangan ribuan bit.</p>
+          </div>
+        </div>
+        <div class="sim-wrap">
+          <div class="sim-toolbar">
+            <label>Digit: <input type="range" id="karN" min="4" max="64" step="4" value="16" /></label>
+            <button type="button" class="btn" id="karRun">Bandingkan mul</button>
+          </div>
+          <div class="sim-body">
+            <table class="data">
+              <thead><tr><th>Metode</th><th>Operasi skalar (model)</th></tr></thead>
+              <tbody id="karTable"></tbody>
+            </table>
+            <div class="log" id="karLog"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MATRIKS -->
+      <section id="matriks" class="panel" data-id="matriks">
+        <span class="badge divide">Divide-and-Conquer</span>
+        <h2>Perkalian matriks blok — GPU &amp; neural network</h2>
+        <div class="grid-2">
+          <div class="kotak mengapa">
+            <h4>Mengapa dibutuhkan?</h4>
+            <ul>
+              <li>Cache CPU/GPU terbatas; matriks penuh tidak muat — pecah blok, kalikan, jumlahkan.</li>
+              <li>Divide pekerjaan ke tile; combine hasil partial sum.</li>
+              <li>Tanpa ini GPU menunggu memory bandwidth, bukan menghitung.</li>
+            </ul>
+          </div>
+          <div class="kotak studi">
+            <h4>Studi kasus produksi</h4>
+            <p>Training NN dan game engine memecah perkalian matriks jadi blok yang muat cache.</p>
+          </div>
+        </div>
+        <div class="sim-wrap">
+          <div class="sim-toolbar">
+            <label>Ukuran: <input type="range" id="matN" min="4" max="16" step="4" value="8" /></label>
+            <button type="button" class="btn" id="matRun">Simulasi tile 2×2</button>
+          </div>
+          <div class="sim-body">
+            <canvas class="viz" id="matCanvas" width="700" height="200"></canvas>
+            <div class="metrics">
+              <div class="metric"><span>Mul FLOP</span><strong id="matFlop">0</strong></div>
+              <div class="metric"><span>Tile selesai</span><strong id="matTiles">0</strong></div>
+            </div>
+            <div class="log" id="matLog"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONVEX HULL -->
+      <section id="hull" class="panel" data-id="hull">
+        <span class="badge divide">Divide-and-Conquer</span>
+        <h2>Convex hull — divide &amp; merge (komputasi geometri)</h2>
+        <div class="grid-2">
+          <div class="kotak mengapa">
+            <h4>Mengapa dibutuhkan?</h4>
+            <ul>
+              <li>Geofencing, collision broad-phase, outline cluster GIS butuh envelope convex.</li>
+              <li>Divide: hull kiri &amp; kanan dari titik terurut x; combine: merge dua hull.</li>
+              <li>Seluruh titik berkontribusi ke batas — classic divide-and-conquer geometri.</li>
+            </ul>
+          </div>
+          <div class="kotak studi">
+            <h4>Studi kasus produksi</h4>
+            <p>Pola serupa dipakai di pipeline spatial (simplifikasi polygon, clustering lokasi pengguna).</p>
+          </div>
+        </div>
+        <div class="sim-wrap">
+          <div class="sim-toolbar">
+            <button type="button" class="btn" id="hullGen">Acak titik</button>
+            <button type="button" class="btn" id="hullRun">Hitung hull (divide)</button>
+          </div>
+          <div class="sim-body">
+            <canvas class="viz" id="hullCanvas" width="700" height="320"></canvas>
+            <div class="metrics">
+              <div class="metric"><span>Titik</span><strong id="hullN">0</strong></div>
+              <div class="metric"><span>Vertex hull</span><strong id="hullV">0</strong></div>
+              <div class="metric"><span>Rekursi merge</span><strong id="hullRec">0</strong></div>
+            </div>
+            <div class="log" id="hullLog"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+(function () {
+  'use strict';
+
+  /* ---------- Navigasi panel ---------- */
+  const links = document.querySelectorAll('.nav-link');
+  const panels = document.querySelectorAll('.panel');
+  function showPanel(id) {
+    panels.forEach((p) => p.classList.toggle('visible', p.dataset.id === id));
+    links.forEach((a) => a.classList.toggle('active', a.dataset.panel === id));
+  }
+  links.forEach((a) => {
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      showPanel(a.dataset.panel);
+      if (a.dataset.panel === 'perbandingan') refreshCharts();
+      if (a.dataset.panel === 'bisect') bisectReset();
+      if (a.dataset.panel === 'quadtree') qtDraw();
+      if (a.dataset.panel === 'hull') hullDraw();
+    });
+  });
+
+  /* ---------- Grafik perbandingan ---------- */
+  let chartDec, chartDiv, chartCross;
+  const lblN = document.getElementById('lblN');
+  const rangeN = document.getElementById('rangeN');
+  rangeN.addEventListener('input', () => { lblN.textContent = rangeN.value; });
+
+  function genNs(max) {
+    const arr = [];
+    for (let n = 8; n <= max; n *= 2) arr.push(n);
+    if (arr[arr.length - 1] !== max) arr.push(max);
+    return arr;
+  }
+
+  function refreshCharts() {
+    const maxN = +rangeN.value;
+    const labels = genNs(maxN);
+    const bisect = labels.map((n) => Math.ceil(Math.log2(n)));
+    const linear = labels.map((n) => n);
+    const quicksel = labels.map((n) => n * 0.4);
+    const fullSort = labels.map((n) => n * Math.log2(n));
+    const merge = labels.map((n) => n * Math.log2(n));
+    const karatsuba = labels.map((n) => Math.pow(n, Math.log2(3)));
+    const naiveMul = labels.map((n) => n * n);
+    const matBlock = labels.map((n) => n * n * n);
+    const modexp = labels.map((n) => Math.log2(n) * 2);
+
+    const common = {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#c5d0de' } } },
+      scales: {
+        x: { ticks: { color: '#8fa3bc' }, grid: { color: '#2d3f56' } },
+        y: { ticks: { color: '#8fa3bc' }, grid: { color: '#2d3f56' } },
+      },
+    };
+
+    if (chartDec) chartDec.destroy();
+    chartDec = new Chart(document.getElementById('chartDecrease'), {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          { label: 'git bisect / B-tree (log₂ n)', data: bisect, borderColor: '#3dd6c3', tension: 0.2 },
+          { label: 'Scan linear (n)', data: linear, borderColor: '#ff6b6b', tension: 0.2 },
+          { label: 'Quickselect (≈ n)', data: quicksel, borderColor: '#ffb347', tension: 0.2 },
+          { label: 'Eksponensiasi biner (log e)', data: modexp, borderColor: '#a8e6cf', tension: 0.2 },
+        ],
+      },
+      options: { ...common, plugins: { ...common.plugins, title: { display: true, text: 'Decrease-and-Conquer — operasi vs n', color: '#e8edf4' } } },
+    });
+
+    if (chartDiv) chartDiv.destroy();
+    chartDiv = new Chart(document.getElementById('chartDivide'), {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          { label: 'Merge sort / external (n log n)', data: merge, borderColor: '#7c9cff', tension: 0.2 },
+          { label: 'Karatsuba (n^log₂3)', data: karatsuba, borderColor: '#c9b6ff', tension: 0.2 },
+          { label: 'Mul digit naif (n²)', data: naiveMul, borderColor: '#ff6b6b', tension: 0.2 },
+        ],
+      },
+      options: { ...common, plugins: { ...common.plugins, title: { display: true, text: 'Divide-and-Conquer — operasi vs n', color: '#e8edf4' } } },
+    });
+
+    if (chartCross) chartCross.destroy();
+    chartCross = new Chart(document.getElementById('chartCross'), {
+      type: 'bar',
+      data: {
+        labels: ['p95 (n=512)', 'bisect commit', 'sort ORDER BY', 'RSA mul'],
+        datasets: [
+          { label: 'Decrease (pilih k / bisect / modexp)', data: [quicksel[labels.length - 2] || 200, bisect[bisect.length - 1], 0, modexp[modexp.length - 1]], backgroundColor: '#3dd6c3' },
+          { label: 'Divide / naive (full sort / karatsuba)', data: [fullSort[labels.length - 2] || 4000, 0, merge[merge.length - 1], karatsuba[karatsuba.length - 1]], backgroundColor: '#7c9cff' },
+        ],
+      },
+      options: { ...common, plugins: { ...common.plugins, title: { display: true, text: 'Perbandingan lintas kasus (skala relatif)', color: '#e8edf4' } } },
+    });
+  }
+  document.getElementById('btnRefreshCharts').addEventListener('click', refreshCharts);
+  refreshCharts();
+
+  /* ---------- git bisect ---------- */
+  let bisectState = { lo: 0, hi: 0, steps: 0, n: 0 };
+  const bisectN = document.getElementById('bisectN');
+  const bisectNval = document.getElementById('bisectNval');
+  bisectN.addEventListener('input', () => { bisectNval.textContent = bisectN.value; });
+
+  function bisectReset() {
+    const n = +bisectN.value;
+    bisectState = { lo: 0, hi: n - 1, steps: 0, n };
+    const badAt = Math.floor(n * 0.37);
+    bisectState.badAt = badAt;
+    renderBisect();
+    log('bisectLog', `Reset ${n} commit. Regresi pertama di index ${badAt}.`);
+  }
+
+  function renderBisect() {
+    const { lo, hi, n, badAt, steps } = bisectState;
+    const row = document.getElementById('bisectCommits');
+    row.innerHTML = '';
+    const mid = lo <= hi ? Math.floor((lo + hi) / 2) : -1;
+    for (let i = 0; i < n; i++) {
+      const d = document.createElement('div');
+      d.className = 'commit';
+      if (i < badAt) d.classList.add('good');
+      else d.classList.add('bad');
+      if (i < lo || i > hi) d.classList.add('discarded');
+      if (i === mid) d.classList.add('mid');
+      row.appendChild(d);
+    }
+    document.getElementById('bisectSteps').textContent = steps;
+    document.getElementById('bisectLeft').textContent = Math.max(0, hi - lo + 1);
+    document.getElementById('bisectLinear').textContent = n;
+  }
+
+  document.getElementById('bisectStep').addEventListener('click', () => {
+    let { lo, hi, badAt } = bisectState;
+    if (lo >= hi) {
+      log('bisectLog', `Selesai. Commit regresi pertama: index ${lo} (${bisectState.steps} langkah).`);
+      return;
+    }
+    const mid = Math.floor((lo + hi) / 2);
+    const buildBad = mid >= badAt;
+    if (buildBad) hi = mid - 1;
+    else lo = mid + 1;
+    bisectState.lo = lo;
+    bisectState.hi = hi;
+    bisectState.steps++;
+    log('bisectLog', `Build commit ${mid}: ${buildBad ? 'BAD' : 'GOOD'} → sisa [${lo}, ${hi}]`);
+    renderBisect();
+  });
+  document.getElementById('bisectReset').addEventListener('click', bisectReset);
+  bisectReset();
+
+  /* ---------- modexp ---------- */
+  document.getElementById('modexpRun').addEventListener('click', () => {
+    let a = 7, e = 13, m = 11, result = 1, mul = 0;
+    let logTxt = '';
+    const bits = e.toString(2);
+    let base = a % m;
+    for (const bit of bits) {
+      logTxt += `Bit ${bit}: kuadrat → (${base}² mod ${m})`;
+      base = (base * base) % m;
+      mul++;
+      if (bit === '1') {
+        result = (result * base) % m;
+        mul++;
+        logTxt += `; kalikan hasil → ${result}\n`;
+      } else logTxt += '\n';
+    }
+    document.getElementById('modexpRes').textContent = result;
+    document.getElementById('modexpMul').textContent = mul;
+    document.getElementById('modexpLog').textContent = logTxt;
+  });
+
+  /* ---------- quickselect ---------- */
+  let qsData = [];
+  let qsOps = 0;
+  function qsGenData() {
+    const n = +document.getElementById('qsN').value;
+    qsData = Array.from({ length: n }, () => Math.floor(Math.random() * 280) + 20);
+    qsOps = 0;
+    drawBars('qsBars', qsData, -1);
+    document.getElementById('qsP95').textContent = '—';
+    document.getElementById('qsOps').textContent = '0';
+    document.getElementById('qsSortOps').textContent = String(Math.floor(n * Math.log2(n)));
+    document.getElementById('qsLog').textContent = `${n} sampel latensi (ms) di-generate.`;
+  }
+
+  function drawBars(id, arr, highlight) {
+    const el = document.getElementById(id);
+    el.innerHTML = '';
+    const max = Math.max(...arr, 1);
+    arr.forEach((v, i) => {
+      const b = document.createElement('div');
+      b.className = 'bar' + (i === highlight ? ' sel' : '');
+      b.style.height = (v / max) * 100 + '%';
+      b.title = v + ' ms';
+      el.appendChild(b);
+    });
+  }
+
+  function quickselect(arr, k) {
+    let lo = 0, hi = arr.length - 1;
+    const a = arr.slice();
+    while (lo < hi) {
+      qsOps++;
+      const pivot = a[hi];
+      let store = lo;
+      for (let j = lo; j < hi; j++) {
+        if (a[j] < pivot) { const t = a[store]; a[store] = a[j]; a[j] = t; store++; }
+      }
+      const t = a[store]; a[store] = a[hi]; a[hi] = t;
+      if (store === k) return a[store];
+      if (store < k) lo = store + 1;
+      else hi = store - 1;
+    }
+    return a[lo];
+  }
+
+  document.getElementById('qsGen').addEventListener('click', qsGenData);
+  document.getElementById('qsRun').addEventListener('click', () => {
+    if (!qsData.length) qsGenData();
+    qsOps = 0;
+    const k = Math.floor(qsData.length * 0.95) - 1;
+    const p95 = quickselect(qsData, k);
+    document.getElementById('qsP95').textContent = p95;
+    document.getElementById('qsOps').textContent = qsOps;
+    document.getElementById('qsLog').textContent = `p95 = elemen ke-${k + 1} setelah ${qsOps} partition (decrease).`;
+    drawBars('qsBars', qsData, -1);
+  });
+  qsGenData();
+
+  /* ---------- timsort run ---------- */
+  const tsBase = [12, 14, 15, 18, 19, 21, 25, 40];
+  let tsQueue = [8, 9, 22, 23, 41];
+  let tsArr = tsBase.slice();
+  let tsCmp = 0;
+
+  function tsRender() {
+    drawBars('tsBars', tsArr, -1);
+    document.getElementById('tsCmp').textContent = tsCmp;
+    const n = tsArr.length;
+    document.getElementById('tsMerge').textContent = Math.floor(n * Math.log2(n) * 2);
+  }
+
+  document.getElementById('tsReset').addEventListener('click', () => {
+    tsArr = tsBase.slice();
+    tsQueue = [8, 9, 22, 23, 41];
+    tsCmp = 0;
+    document.getElementById('tsLog').textContent = 'Run hampir terurut; sisipkan elemen out-of-order satu per satu.';
+    tsRender();
+  });
+
+  document.getElementById('tsStep').addEventListener('click', () => {
+    if (!tsQueue.length) {
+      document.getElementById('tsLog').textContent = 'Run selesai. Inversi kecil → insertion murah vs merge sort penuh.';
+      return;
+    }
+    const x = tsQueue.shift();
+    let i = tsArr.length - 1;
+    while (i >= 0 && tsArr[i] > x) { tsCmp++; i--; }
+    tsArr.splice(i + 1, 0, x);
+    document.getElementById('tsLog').textContent = `Sisipkan ${x} setelah ${tsCmp} perbandingan.`;
+    tsRender();
+  });
+  document.getElementById('tsReset').click();
+
+  /* ---------- B-tree ---------- */
+  const btTree = {
+    keys: [20, 40, 60],
+    children: [
+      { keys: [5, 10, 15], leaf: true },
+      { keys: [25, 30, 35], leaf: true },
+      { keys: [45, 50, 55], leaf: true },
+      { keys: [70, 80, 90], leaf: true },
+    ],
+  };
+
+  function drawBTree(highlightPath) {
+    const c = document.getElementById('btCanvas');
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#121820';
+    ctx.fillRect(0, 0, c.width, c.height);
+    const rootX = c.width / 2;
+    drawNode(ctx, btTree, rootX, 30, c.width / 4, 0, highlightPath);
+  }
+
+  function drawNode(ctx, node, x, y, spread, depth, path) {
+    const w = 36 * node.keys.length + 20;
+    ctx.strokeStyle = path.includes(depth) ? '#3dd6c3' : '#2d3f56';
+    ctx.fillStyle = path.includes(depth) ? '#1e3d38' : '#243044';
+    ctx.fillRect(x - w / 2, y, w, 28);
+    ctx.strokeRect(x - w / 2, y, w, 28);
+    ctx.fillStyle = '#e8edf4';
+    ctx.font = '12px monospace';
+    ctx.fillText(node.keys.join(' | '), x - w / 2 + 8, y + 18);
+    if (node.children) {
+      node.children.forEach((ch, i) => {
+        const cx = x - spread + (2 * spread * i) / (node.children.length - 1);
+        ctx.strokeStyle = '#2d3f56';
+        ctx.beginPath();
+        ctx.moveTo(x, y + 28);
+        ctx.lineTo(cx, y + 55);
+        ctx.stroke();
+        drawNode(ctx, ch, cx, y + 55, spread / 2, depth + 1, path);
+      });
+    }
+  }
+
+  document.getElementById('btSearch').addEventListener('click', () => {
+    const key = +document.getElementById('btKey').value;
+    const path = [];
+    let nodes = 0;
+    let node = btTree;
+    let depth = 0;
+    let log = `Cari kunci ${key}:\n`;
+    while (node) {
+      nodes++;
+      path.push(depth);
+      let i = 0;
+      while (i < node.keys.length && key > node.keys[i]) i++;
+      if (node.leaf) {
+        const found = node.keys.includes(key);
+        log += `Leaf [${node.keys}] → ${found ? 'FOUND' : 'NOT FOUND'}`;
+        break;
+      }
+      log += `Node [${node.keys}] → child ${i}\n`;
+      node = node.children[i];
+      depth++;
+    }
+    document.getElementById('btNodes').textContent = nodes;
+    document.getElementById('btLinear').textContent = 16;
+    document.getElementById('btLog').textContent = log;
+    drawBTree(path);
+  });
+  drawBTree([]);
+
+  /* ---------- GCD ---------- */
+  document.getElementById('gcdRun').addEventListener('click', () => {
+    let a = 240, b = 46, iter = 0, log = '';
+    while (b) {
+      log += `gcd(${a}, ${b}) → ${a % b}\n`;
+      const t = b;
+      b = a % b;
+      a = t;
+      iter++;
+    }
+    document.getElementById('gcdVal').textContent = a;
+    document.getElementById('gcdIter').textContent = iter;
+    document.getElementById('gcdLog').textContent = log + `Hasil: ${a}`;
+  });
+
+  /* ---------- External sort ---------- */
+  let esRuns = [];
+  let esPass = 0;
+  const esSource = [45, 12, 89, 3, 67, 23, 91, 5, 34, 78, 11, 56, 2, 88, 19, 44];
+
+  function esRender() {
+    document.getElementById('esRuns').innerHTML = esRuns.map((r, i) => `Run ${i}: [${r.join(', ')}]`).join('<br>');
+    document.getElementById('esRunCount').textContent = esRuns.length;
+    document.getElementById('esPass').textContent = esPass;
+  }
+
+  document.getElementById('esReset').addEventListener('click', () => {
+    esRuns = [];
+    esPass = 0;
+    document.getElementById('esLog').textContent = 'Data awal di disk (16 record). Pecah jadi run yang muat RAM.';
+    esRender();
+  });
+
+  document.getElementById('esDivide').addEventListener('click', () => {
+    esRuns = [];
+    const size = 4;
+    for (let i = 0; i < esSource.length; i += size) {
+      esRuns.push(esSource.slice(i, i + size).sort((a, b) => a - b));
+    }
+    document.getElementById('esLog').textContent = 'Divide: 4 run, masing-masing in-memory sort.';
+    esPass = 0;
+    esRender();
+  });
+
+  document.getElementById('esMerge').addEventListener('click', () => {
+    if (esRuns.length < 2) {
+      document.getElementById('esLog').textContent = 'Butuh minimal 2 run. Klik Pecah dulu.';
+      return;
+    }
+    const merged = [];
+    const pairs = [];
+    for (let i = 0; i < esRuns.length; i += 2) {
+      if (i + 1 < esRuns.length) pairs.push(mergeTwo(esRuns[i], esRuns[i + 1]));
+      else pairs.push(esRuns[i]);
+    }
+    esRuns = pairs;
+    esPass++;
+    document.getElementById('esLog').textContent = `Combine pass ${esPass}: merge pasangan run.`;
+    esRender();
+  });
+
+  function mergeTwo(a, b) {
+    const out = [];
+    let i = 0, j = 0;
+    while (i < a.length && j < b.length) out.push(a[i] <= b[j] ? a[i++] : b[j++]);
+    return out.concat(a.slice(i)).concat(b.slice(j));
+  }
+  document.getElementById('esReset').click();
+
+  /* ---------- DCT step ---------- */
+  let dctSignal = [8, 6, 4, 2, 2, 4, 6, 8];
+  let dctLevel = 0;
+  let dctOps = 0;
+
+  function drawDct() {
+    const c = document.getElementById('dctCanvas');
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#121820';
+    ctx.fillRect(0, 0, c.width, c.height);
+    const n = dctSignal.length;
+    const bw = c.width / n;
+    dctSignal.forEach((v, i) => {
+      ctx.fillStyle = '#7c9cff';
+      ctx.fillRect(i * bw + 2, c.height - v * 8, bw - 4, v * 8);
+    });
+    document.getElementById('dctLevel').textContent = dctLevel;
+    document.getElementById('dctOps').textContent = dctOps;
+  }
+
+  document.getElementById('dctReset').addEventListener('click', () => {
+    dctSignal = [8, 6, 4, 2, 2, 4, 6, 8];
+    dctLevel = 0;
+    dctOps = 0;
+    document.getElementById('dctLog').textContent = 'Sinyal 8 sampel (satu baris blok JPEG).';
+    drawDct();
+  });
+
+  document.getElementById('dctStep').addEventListener('click', () => {
+    if (dctSignal.length <= 1) {
+      document.getElementById('dctLog').textContent = 'Basis rekursi — pola even/odd split FFT/DCT.';
+      return;
+    }
+    const even = [], odd = [];
+    for (let i = 0; i < dctSignal.length; i += 2) even.push(dctSignal[i]);
+    for (let i = 1; i < dctSignal.length; i += 2) odd.push(dctSignal[i]);
+    dctOps += dctSignal.length;
+    dctSignal = even.concat(odd);
+    dctLevel++;
+    document.getElementById('dctLog').textContent = `Divide level ${dctLevel}: even[${even.join(',')}] | odd[${odd.join(',')}]`;
+    drawDct();
+  });
+  document.getElementById('dctReset').click();
+
+  /* ---------- Quadtree ---------- */
+  let qtObjs = [];
+  let qtNodes = 0;
+
+  function qtReset() {
+    qtObjs = Array.from({ length: 28 }, () => ({
+      x: Math.random() * 660 + 20,
+      y: Math.random() * 300 + 30,
+      r: 6,
+    }));
+    qtNodes = 0;
+    qtDraw();
+  }
+
+  function qtDraw() {
+    const c = document.getElementById('qtCanvas');
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#121820';
+    ctx.fillRect(0, 0, c.width, c.height);
+    qtNodes = 0;
+    qtBuild(ctx, 0, 0, c.width, c.height, qtObjs, 0);
+    qtObjs.forEach((o) => {
+      ctx.fillStyle = '#ffb347';
+      ctx.beginPath();
+      ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    const n = qtObjs.length;
+    const naive = (n * (n - 1)) / 2;
+    document.getElementById('qtNodes').textContent = qtNodes;
+    document.getElementById('qtNaive').textContent = naive;
+    document.getElementById('qtSmart').textContent = Math.floor(naive * 0.15 + n);
+  }
+
+  function qtBuild(ctx, x, y, w, h, objs, depth) {
+    qtNodes++;
+    ctx.strokeStyle = depth < 2 ? '#7c9cff' : 'rgba(45,63,86,0.6)';
+    ctx.strokeRect(x, y, w, h);
+    if (objs.length <= 3 || depth >= 4) return;
+    const hw = w / 2, hh = h / 2;
+    const quads = [[], [], [], []];
+    objs.forEach((o) => {
+      const qi = (o.x > x + hw ? 1 : 0) + (o.y > y + hh ? 2 : 0);
+      quads[qi].push(o);
+    });
+    if (quads.every((q) => q.length === objs.length)) return;
+    const pos = [[0, 0], [hw, 0], [0, hh], [hw, hh]];
+    quads.forEach((q, i) => {
+      if (q.length) qtBuild(ctx, x + pos[i][0], y + pos[i][1], hw, hh, q, depth + 1);
+    });
+  }
+
+  document.getElementById('qtReset').addEventListener('click', qtReset);
+  document.getElementById('qtBuild').addEventListener('click', qtDraw);
+  qtReset();
+
+  /* ---------- Karatsuba ---------- */
+  function karatsubaOps(n) {
+    if (n <= 1) return 1;
+    return 3 * karatsubaOps(n / 2);
+  }
+  document.getElementById('karRun').addEventListener('click', () => {
+    const digits = +document.getElementById('karN').value;
+    const naive = digits * digits;
+    const kar = Math.ceil(3 ** Math.log2(digits)) * 2;
+    document.getElementById('karTable').innerHTML =
+      `<tr><td>Naif per-digit</td><td>${naive}</td></tr>` +
+      `<tr><td>Karatsuba (model)</td><td>${kar}</td></tr>`;
+    document.getElementById('karLog').textContent =
+      `n=${digits} digit: Karatsuba divide menjadi 3 sub-mul setengah ukuran, lalu combine.`;
+  });
+  document.getElementById('karRun').click();
+
+  /* ---------- Matriks blok ---------- */
+  document.getElementById('matRun').addEventListener('click', () => {
+    const n = +document.getElementById('matN').value;
+    const tiles = (n / 2) ** 2;
+    const flop = n * n * n;
+    const c = document.getElementById('matCanvas');
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#121820';
+    ctx.fillRect(0, 0, c.width, c.height);
+    const cell = Math.min(40, 280 / n);
+    const ox = 40, oy = 20;
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        const bi = i < n / 2 ? 0 : 1, bj = j < n / 2 ? 0 : 1;
+        ctx.fillStyle = ['#7c9cff', '#3dd6c3', '#ffb347', '#c9b6ff'][bi * 2 + bj];
+        ctx.fillRect(ox + j * cell, oy + i * cell, cell - 2, cell - 2);
+      }
+    }
+    document.getElementById('matFlop').textContent = flop;
+    document.getElementById('matTiles').textContent = tiles;
+    document.getElementById('matLog').textContent =
+      `Matriks ${n}×${n} dipecah tile 2×2; tiap tile partial sum digabung (divide + combine).`;
+  });
+
+  /* ---------- Convex hull ---------- */
+  let hullPts = [];
+  let hullRec = 0;
+
+  function cross(o, a, b) {
+    return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  }
+
+  function hullDivide(pts) {
+    if (pts.length <= 1) return pts;
+    hullRec++;
+    pts.sort((a, b) => a.x - b.x || a.y - b.y);
+    const mid = Math.floor(pts.length / 2);
+    const left = hullDivide(pts.slice(0, mid));
+    const right = hullDivide(pts.slice(mid));
+    return mergeHull(left, right);
+  }
+
+  function mergeHull(left, right) {
+    return monotoneChain(left.concat(right));
+  }
+
+  function monotoneChain(pts) {
+    const p = pts.slice().sort((a, b) => a.x - b.x || a.y - b.y);
+    const lower = [];
+    for (const pt of p) {
+      while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], pt) <= 0) lower.pop();
+      lower.push(pt);
+    }
+    const upper = [];
+    for (let i = p.length - 1; i >= 0; i--) {
+      const pt = p[i];
+      while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], pt) <= 0) upper.pop();
+      upper.push(pt);
+    }
+    upper.pop();
+    lower.pop();
+    return lower.concat(upper);
+  }
+
+  function hullDraw(hull) {
+    const c = document.getElementById('hullCanvas');
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#121820';
+    ctx.fillRect(0, 0, c.width, c.height);
+    if (hull && hull.length > 2) {
+      ctx.strokeStyle = '#3dd6c3';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      hull.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+      ctx.closePath();
+      ctx.stroke();
+    }
+    hullPts.forEach((p) => {
+      ctx.fillStyle = '#7c9cff';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    document.getElementById('hullN').textContent = hullPts.length;
+    document.getElementById('hullV').textContent = hull ? hull.length : 0;
+    document.getElementById('hullRec').textContent = hullRec;
+  }
+
+  document.getElementById('hullGen').addEventListener('click', () => {
+    hullPts = Array.from({ length: 35 }, () => ({
+      x: Math.random() * 640 + 30,
+      y: Math.random() * 280 + 20,
+    }));
+    hullRec = 0;
+    hullDraw();
+    document.getElementById('hullLog').textContent = '35 titik acak.';
+  });
+
+  document.getElementById('hullRun').addEventListener('click', () => {
+    if (!hullPts.length) document.getElementById('hullGen').click();
+    hullRec = 0;
+    const hull = hullDivide(hullPts.slice());
+    hullDraw(hull);
+    document.getElementById('hullLog').textContent =
+      `Divide: sort x → rekursi kiri/kanan → merge hull. ${hullRec} panggilan rekursif.`;
+  });
+  document.getElementById('hullGen').click();
+
+  function log(id, msg) {
+    const el = document.getElementById(id);
+    el.textContent = msg + '\n' + el.textContent.split('\n').slice(0, 8).join('\n');
+  }
+})();
+  </script>
+</body>
+</html>
